@@ -1,0 +1,19 @@
+[build-system]
+# Permet `pip install -e .` : le paquet `nograd` devient importable partout
+# (scripts, notebooks), sans régler PYTHONPATH.
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project]
+name = "nograd"
+version = "0.1.0"
+description = "Neuroévolution : entraîner un réseau sans descente de gradient (sujet C3)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+# Permet à pytest d'importer le paquet `nograd` depuis src/ sans installation.
+pythonpath = ["src"]
+testpaths = ["tests"]

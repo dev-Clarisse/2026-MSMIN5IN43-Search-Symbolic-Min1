@@ -8,7 +8,7 @@ Une règle ne change que si les trois membres sont d'accord. Le changement passe
 
 ## 1. Environnement de travail
 
-- Python 3.11 à 3.13, dans un environnement virtuel `.venv/` à la racine de `groupe-NoGrad/` (déjà ignoré par Git).
+- Python 3.11 à 3.13, dans un environnement virtuel `.venv/` à la racine de `groupe-nograd/` (déjà ignoré par Git).
 - Installation : `pip install -r requirements.txt`. Les versions sont **figées**. Pour en ajouter ou en changer une, on prévient le groupe.
 - Avant de commencer, chacune vérifie que les deux environnements se lancent :
   ```bash
@@ -164,7 +164,7 @@ Valeurs de `method` : `ga`, `cmaes`, `openai_es`, `ppo`, `random`.
 - **Intégration** : une PR vers `dev` dans le fork, **relue et approuvée par une autre membre** avant fusion. À la fin, une seule PR `dev` → dépôt du cours.
 - **Commits** : petits et fréquents, chacune depuis **son propre compte GitHub**. Messages en français avec un préfixe : `feat:`, `fix:`, `test:`, `docs:`, `exp:` (pour une expérience). Exemple : `feat: mutation gaussienne dans le GA`.
 - **Assistant IA** : si un agent (Claude, Copilot…) a aidé, on l'indique avec une ligne `Co-Authored-By:` dans le commit. On relit et on comprend tout ce qu'on committe.
-- **Interdit** : modifier quoi que ce soit hors de `groupe-NoGrad/`, committer `.env`, `.venv/`, des modèles `.zip` ou des résultats lourds.
+- **Interdit** : modifier quoi que ce soit hors de `groupe-nograd/`, committer `.env`, `.venv/`, des modèles `.zip` ou des résultats lourds.
 
 ## 10. Code et tests
 
