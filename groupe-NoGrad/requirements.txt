@@ -1,0 +1,8 @@
+# Versions figées (testées sous Python 3.13, Windows) — ne pas modifier sans prévenir le groupe
+gymnasium[box2d]==1.4.0
+numpy==2.5.5
+cma==4.6.0
+stable-baselines3==2.9.2
+torch==2.15.0
+matplotlib==3.11.2
+pytest==9.2.0
