@@ -15,9 +15,9 @@ from __future__ import annotations
 
 import argparse
 
-import gymnasium as gym
 import numpy as np
 
+from nograd.envs import env_dims, make_env
 from nograd.policy import MLPPolicy, init_params
 
 # Tailles de couche cachée par défaut (CONVENTIONS.md, section 3).
@@ -38,9 +38,8 @@ def run_episodes(
     (graines seed, seed+1, ...) ; sinon le même réseau joue tous les épisodes,
     sur des graines d'environnement différentes.
     """
-    env = gym.make(env_id, render_mode="human" if render else None)
-    n_in = env.observation_space.shape[0]
-    n_out = env.action_space.n
+    n_in, n_out = env_dims(env_id)
+    env = make_env(env_id, "dense", render_mode="human" if render else None)
     scores = []
     try:
         for ep in range(n_episodes):

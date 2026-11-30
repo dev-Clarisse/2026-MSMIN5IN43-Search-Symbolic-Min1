@@ -158,10 +158,9 @@ Valeurs de `method` : `ga`, `cmaes`, `openai_es`, `ppo`, `random`.
 ## 9. Git et collaboration
 
 - **Branches** :
-  - `main` du fork reste identique à celui du cours.
-  - On intègre sur la branche **`dev`**.
-  - Chacune travaille sur sa propre branche : `cla/...`, `lae/...`, `geo/...` (ex. `lae/cmaes`).
-- **Intégration** : une PR vers `dev` dans le fork, **relue et approuvée par une autre membre** avant fusion. À la fin, une seule PR `dev` → dépôt du cours.
+  - **`main` du fork** est la branche principale : elle contient le travail validé du groupe. On ne committe jamais directement dessus.
+  - Chacune travaille sur sa propre branche, créée à partir de `main` : `cla/...`, `lae/...`, `geo/...` (ex. `lae/cmaes`).
+- **Intégration** : une PR vers `main` **du fork** (pas vers le dépôt du cours), **relue et approuvée par une autre membre** avant fusion. Après chaque fusion, chacune fait `git checkout main` puis `git pull` avant de créer sa branche suivante. À la fin, une seule PR `main` du fork → dépôt du cours.
 - **Commits** : petits et fréquents, chacune depuis **son propre compte GitHub**. Messages en français avec un préfixe : `feat:`, `fix:`, `test:`, `docs:`, `exp:` (pour une expérience). Exemple : `feat: mutation gaussienne dans le GA`.
 - **Assistant IA** : si un agent (Claude, Copilot…) a aidé, on l'indique avec une ligne `Co-Authored-By:` dans le commit. On relit et on comprend tout ce qu'on committe.
 - **Interdit** : modifier quoi que ce soit hors de `groupe-nograd/`, committer `.env`, `.venv/`, des modèles `.zip` ou des résultats lourds.

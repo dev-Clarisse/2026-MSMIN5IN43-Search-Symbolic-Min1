@@ -17,3 +17,5 @@ requires-python = ">=3.11"
 # Permet à pytest d'importer le paquet `nograd` depuis src/ sans installation.
 pythonpath = ["src"]
 testpaths = ["tests"]
+# Avertissements internes à Box2D (bindings SWIG), sans rapport avec notre code.
+filterwarnings = ["ignore:builtin type .* has no __module__ attribute:DeprecationWarning"]
