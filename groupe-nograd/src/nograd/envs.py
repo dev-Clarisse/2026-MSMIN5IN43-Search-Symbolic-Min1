@@ -31,6 +31,9 @@ REWARD_MODES = ("dense", "delayed", "binary")
 # LunarLander : 200 est le seuil « résolu » de la documentation gymnasium.
 SUCCESS_THRESHOLD = {"CartPole-v1": 500.0, "LunarLander-v3": 200.0}
 
+# Taille de couche cachée par défaut (CONVENTIONS.md, section 3).
+DEFAULT_HIDDEN = {"CartPole-v1": 16, "LunarLander-v3": 32}
+
 
 class RewardModeWrapper(gym.Wrapper):
     """Transforme la récompense d'un environnement selon le mode choisi."""
