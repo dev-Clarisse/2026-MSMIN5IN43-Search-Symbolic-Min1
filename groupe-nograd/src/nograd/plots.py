@@ -107,6 +107,72 @@ def plot_learning_curves(curve_dir: str | Path, env: str, reward_mode: str = "de
     return ax
 
 
+def read_final_scores(path: str | Path) -> list[dict]:
+    """Lit outputs/final_scores.csv (écrit par le vérificateur)."""
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        r["hidden_size"], r["seed"] = int(r["hidden_size"]), int(r["seed"])
+        r["steps_used"] = int(r["steps_used"])
+        r["test_mean"], r["test_std"] = float(r["test_mean"]), float(r["test_std"])
+    return rows
+
+
+def summarize_final_scores(rows: list[dict]) -> list[dict]:
+    """Une ligne par (env, méthode, mode, taille) : moyenne et écart-type ENTRE seeds.
+
+    On annonce la moyenne des seeds, jamais le meilleur run (piège n° 3 de la fiche).
+    """
+    groups: dict[tuple, list[dict]] = defaultdict(list)
+    for r in rows:
+        groups[(r["env"], r["method"], r["reward_mode"], r["hidden_size"])].append(r)
+    summary = []
+    for (env, method, mode, hidden), runs in sorted(groups.items()):
+        scores = np.array([r["test_mean"] for r in runs])
+        summary.append({
+            "env": env, "method": method, "reward_mode": mode, "hidden_size": hidden,
+            "n_seeds": len(runs), "mean": float(scores.mean()), "std": float(scores.std()),
+            "min": float(scores.min()), "max": float(scores.max()),
+            "max_steps_used": max(r["steps_used"] for r in runs),
+        })
+    return summary
+
+
+def plot_reward_modes(rows: list[dict], env: str, ax=None, modes=("dense", "delayed", "binary")):
+    """Barres : score de test (vérificateur) par méthode et par mode de récompense d'entraînement.
+
+    Les points noirs sont les seeds une par une : on voit la dispersion.
+    """
+    import matplotlib.pyplot as plt
+
+    if ax is None:
+        _, ax = plt.subplots(figsize=(7, 4))
+    summary = [s for s in summarize_final_scores(rows) if s["env"] == env]
+    methods = sorted({s["method"] for s in summary})
+    modes = [m for m in modes if any(s["reward_mode"] == m for s in summary)]
+    width = 0.8 / max(len(modes), 1)
+    for j, mode in enumerate(modes):
+        labelled = False
+        for i, method in enumerate(methods):
+            s = next((s for s in summary if s["method"] == method and s["reward_mode"] == mode), None)
+            if s is None:
+                continue
+            x = i + (j - (len(modes) - 1) / 2) * width
+            ax.bar(x, s["mean"], width, yerr=s["std"], capsize=3, color=f"C{j}",
+                   label=None if labelled else mode)
+            labelled = True
+            seeds = [r["test_mean"] for r in rows if r["env"] == env
+                     and r["method"] == method and r["reward_mode"] == mode]
+            ax.scatter([x] * len(seeds), seeds, s=8, color="black", zorder=3)
+    ax.set_xticks(range(len(methods)), methods)
+    ax.axhline(0, color="grey", lw=0.8)
+    ax.set(title=f"{env} : score de test selon la récompense d'entraînement",
+           ylabel="score de test (récompense dense, 100 épisodes)")
+    ax.legend(title="entraîné en")
+    ax.grid(alpha=0.3, axis="y")
+    return ax
+
+
 def main(argv: list[str] | None = None) -> None:
     import matplotlib
     matplotlib.use("Agg")

@@ -50,3 +50,25 @@ def test_chargement_et_figure(tmp_path):
 
     with pytest.raises(ValueError):
         plot_learning_curves(tmp_path, "LunarLander-v3")
+
+
+def test_resume_des_scores_finaux(tmp_path):
+    from nograd.plots import plot_reward_modes, read_final_scores, summarize_final_scores
+    from nograd.verifier import FINAL_COLUMNS
+    path = tmp_path / "final_scores.csv"
+    lines = [",".join(FINAL_COLUMNS)]
+    for seed, score in enumerate([100.0, 200.0, 300.0]):
+        lines.append(f"ga,LunarLander-v3,dense,32,{seed},3000000,{score},10.0,100")
+    lines.append("ppo,LunarLander-v3,binary,32,0,2990000,-50.0,5.0,100")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    rows = read_final_scores(path)
+    summary = summarize_final_scores(rows)
+    ga = next(s for s in summary if s["method"] == "ga")
+    assert ga["n_seeds"] == 3 and ga["mean"] == 200.0 and ga["max"] == 300.0
+    assert ga["std"] == pytest.approx(np.std([100, 200, 300]))
+
+    import matplotlib
+    matplotlib.use("Agg")
+    ax = plot_reward_modes(rows, "LunarLander-v3")
+    assert len(ax.patches) == 2  # une barre par (méthode, mode) présent
