@@ -4,13 +4,16 @@ Pour chaque taille de couche cachée (8, 32, 128, 512) et chaque seed, on entra�
 CMA-ES avec le même budget de pas, puis on mesure :
   - le score de TEST (vérificateur : 100 épisodes neufs, récompense dense) ;
   - le temps d'entraînement ;
-  - le pic de mémoire (tracemalloc, inclut les tableaux NumPy de cma).
+  - le pic de mémoire du processus (ru_maxrss, Linux/macOS ; vide sous Windows).
 Avec --diagonal, on utilise la covariance diagonale (sep-CMA, O(n)) pour comparer.
+
+Chaque run tourne dans un processus neuf : le pic de mémoire mesuré est donc
+celui de ce run seul. --workers fixe le nombre de runs en parallèle.
 
 Exemples (depuis groupe-nograd/) :
     python experiments/cmaes_scaling.py --env CartPole-v1 --budget 50000 --seeds 0
-    python experiments/cmaes_scaling.py --env LunarLander-v3
-    python experiments/cmaes_scaling.py --env LunarLander-v3 --diagonal
+    python experiments/cmaes_scaling.py --env LunarLander-v3 --workers 4
+    python experiments/cmaes_scaling.py --env LunarLander-v3 --diagonal --workers 8
 
 Sorties, dans outputs/cmaes_scaling/<env>[_diag]/ :
     h<taille>_s<seed>.csv   courbe d'apprentissage
@@ -21,10 +24,18 @@ Un run dont les poids existent déjà n'est pas relancé (on peut interrompre et
 
 from __future__ import annotations
 
+import os
+
+# Un seul thread de calcul par run : avec plusieurs runs en parallèle, les threads
+# de NumPy se gêneraient entre eux. À fixer AVANT d'importer NumPy.
+for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 import argparse
 import csv
+import multiprocessing as mp
+import sys
 import time
-import tracemalloc
 from pathlib import Path
 
 import numpy as np
@@ -38,29 +49,34 @@ SUMMARY_COLUMNS = ["env", "diagonal", "hidden_size", "n_params", "seed", "steps_
                    "wall_time_s", "peak_mem_mb", "test_mean", "test_std"]
 
 
-def run_one(env_id: str, hidden: int, seed: int, budget: int, diagonal: bool,
-            out_dir: Path) -> list | None:
-    """Entraîne et vérifie un run ; renvoie la ligne du résumé (None si déjà fait)."""
-    weights = out_dir / f"h{hidden}_s{seed}.npy"
-    if weights.exists():
-        return None
-    tracemalloc.start()
+def peak_memory_mb() -> float:
+    """Pic de mémoire résidente du processus courant, en Mo (NaN si non disponible)."""
+    try:
+        import resource
+    except ImportError:  # Windows
+        return float("nan")
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return peak / 1e6 if sys.platform == "darwin" else peak / 1e3  # macOS : octets ; Linux : Ko
+
+
+def run_one(task: tuple) -> tuple:
+    """Entraîne et vérifie un run (dans un processus neuf) ; renvoie (ligne, scores vérifiés)."""
+    env_id, hidden, seed, budget, diagonal, out_dir = task
+    out_dir = Path(out_dir)
     t0 = time.perf_counter()
     result = train(env_id, budget, seed, hidden,
                    log_path=str(out_dir / f"h{hidden}_s{seed}.csv"),
                    config=CMAESConfig(diagonal=diagonal))
     wall = time.perf_counter() - t0
-    _, peak = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
-    np.save(weights, result.params)
+    peak = peak_memory_mb()
+    np.save(out_dir / f"h{hidden}_s{seed}.npy", result.params)
 
     verified = verify(result, env_id, hidden, budget)
-    append_final_score("outputs/final_scores.csv", "cmaes_diag" if diagonal else "cmaes",
-                       env_id, "dense", hidden, seed, result.steps_used, verified)
     n_in, n_out = env_dims(env_id)
-    return [env_id, diagonal, hidden, n_params(n_in, hidden, n_out), seed, result.steps_used,
-            round(wall, 2), round(peak / 1e6, 1), round(verified.test_mean, 2),
-            round(verified.test_std, 2)]
+    row = [env_id, diagonal, hidden, n_params(n_in, hidden, n_out), seed, result.steps_used,
+           round(wall, 2), round(peak, 1), round(verified.test_mean, 2),
+           round(verified.test_std, 2)]
+    return row, verified
 
 
 def main() -> None:
@@ -72,6 +88,7 @@ def main() -> None:
     parser.add_argument("--budget", type=int, default=None,
                         help="pas d'environnement (défaut : 500 000 CartPole, 3 000 000 LunarLander)")
     parser.add_argument("--diagonal", action="store_true", help="covariance diagonale (sep-CMA)")
+    parser.add_argument("--workers", type=int, default=1, help="runs en parallèle")
     args = parser.parse_args()
 
     budget = args.budget or (500_000 if args.env == "CartPole-v1" else 3_000_000)
@@ -82,16 +99,27 @@ def main() -> None:
         with open(summary, "w", newline="", encoding="utf-8") as f:
             csv.writer(f).writerow(SUMMARY_COLUMNS)
 
-    for hidden in args.hidden:
+    # Les plus gros réseaux d'abord : ce sont les plus longs.
+    tasks = []
+    for hidden in sorted(args.hidden, reverse=True):
         for seed in args.seeds:
-            row = run_one(args.env, hidden, seed, budget, args.diagonal, out_dir)
-            if row is None:
+            if (out_dir / f"h{hidden}_s{seed}.npy").exists():
                 print(f"h={hidden} seed={seed} : déjà fait, ignoré")
-                continue
+            else:
+                tasks.append((args.env, hidden, seed, budget, args.diagonal, str(out_dir)))
+
+    # maxtasksperchild=1 : un processus neuf par run, pour un pic de mémoire propre à ce run.
+    ctx = mp.get_context("spawn")
+    with ctx.Pool(processes=args.workers, maxtasksperchild=1) as pool:
+        for row, verified in pool.imap_unordered(run_one, tasks):
+            # Seul le processus principal écrit les CSV : pas d'écritures concurrentes.
             with open(summary, "a", newline="", encoding="utf-8") as f:
                 csv.writer(f).writerow(row)
-            print(f"h={hidden:4d} n={row[3]:6d} seed={seed}  test={row[8]:8.1f}  "
-                  f"temps={row[6]:7.1f}s  mémoire={row[7]:7.1f} Mo")
+            append_final_score("outputs/final_scores.csv",
+                               "cmaes_diag" if args.diagonal else "cmaes",
+                               args.env, "dense", row[2], row[4], row[5], verified)
+            print(f"h={row[2]:4d} n={row[3]:6d} seed={row[4]}  test={row[8]:8.1f}  "
+                  f"temps={row[6]:7.1f}s  mémoire={row[7]:7.1f} Mo", flush=True)
 
 
 if __name__ == "__main__":
