@@ -24,6 +24,21 @@ def n_params(n_in: int, n_hidden: int, n_out: int) -> int:
     return (n_in + 1) * n_hidden + (n_hidden + 1) * n_out
 
 
+def hidden_from_n_params(n_total: int, n_in: int, n_out: int) -> int:
+    """Retrouve la taille cachée à partir du nombre total de paramètres.
+
+    n_total = (n_in + 1) * h + (h + 1) * n_out  =>  h = (n_total - n_out) / (n_in + 1 + n_out).
+    Lève ValueError si aucun entier h ne convient (vecteur d'un autre environnement).
+    """
+    h, reste = divmod(n_total - n_out, n_in + 1 + n_out)
+    if reste != 0 or h < 1:
+        raise ValueError(
+            f"{n_total} paramètres ne correspondent à aucun réseau {n_in}-h-{n_out} "
+            "(vecteur entraîné sur un autre environnement ?)"
+        )
+    return h
+
+
 def unflatten(
     params: np.ndarray, n_in: int, n_hidden: int, n_out: int
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
