@@ -21,7 +21,7 @@ from typing import Callable
 
 import numpy as np
 
-from nograd import ga
+from nograd import baselines, cmaes, ga, ppo_baseline
 from nograd.envs import DEFAULT_HIDDEN, REWARD_MODES, env_dims, make_env
 from nograd.evaluate import VERIFIER_SEED_START, run_episode
 from nograd.policy import MLPPolicy
@@ -30,6 +30,9 @@ from nograd.training import TrainResult
 # nom de la méthode -> fonction train(env_id, budget_steps, seed, hidden_size, reward_mode, log_path)
 METHODS: dict[str, Callable[..., TrainResult]] = {
     "ga": ga.train,
+    "cmaes": cmaes.train,
+    "ppo": ppo_baseline.train,
+    "random": baselines.train,  # réseau aléatoire non entraîné (0 pas)
 }
 
 
