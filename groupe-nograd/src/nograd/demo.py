@@ -17,11 +17,8 @@ import argparse
 
 import numpy as np
 
-from nograd.envs import env_dims, make_env
-from nograd.policy import MLPPolicy, init_params
-
-# Tailles de couche cachée par défaut (CONVENTIONS.md, section 3).
-DEFAULT_HIDDEN = {"CartPole-v1": 16, "LunarLander-v3": 32}
+from nograd.envs import DEFAULT_HIDDEN, env_dims, make_env
+from nograd.policy import MLPPolicy, hidden_from_n_params, init_params
 
 
 def run_episodes(
@@ -71,10 +68,17 @@ def main(argv: list[str] | None = None) -> list[float]:
     parser.add_argument("--no-render", action="store_true", help="ne pas ouvrir de fenêtre")
     args = parser.parse_args(argv)
 
-    hidden = args.hidden or DEFAULT_HIDDEN.get(args.env)
-    if hidden is None:
-        parser.error(f"pas de taille cachée par défaut pour {args.env} : préciser --hidden")
     params = np.load(args.params) if args.params else None
+    if args.hidden is not None:
+        hidden = args.hidden
+    elif params is not None:
+        # La taille du réseau se déduit du nombre de poids sauvegardés.
+        n_in, n_out = env_dims(args.env)
+        hidden = hidden_from_n_params(params.size, n_in, n_out)
+    else:
+        hidden = DEFAULT_HIDDEN.get(args.env)
+        if hidden is None:
+            parser.error(f"pas de taille cachée par défaut pour {args.env} : préciser --hidden")
 
     scores = run_episodes(args.env, params, hidden, args.episodes, args.seed,
                           render=not args.no_render)
