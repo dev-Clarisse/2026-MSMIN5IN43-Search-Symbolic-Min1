@@ -62,3 +62,14 @@ def test_verificateur_refuse_un_run_triche(tmp_path):
     accepted, refused = verify_runs(tmp_path)
     assert accepted == 1
     assert len(refused) == 1 and "s1" in refused[0]
+
+
+def test_runs_ecrits_sous_windows_se_relisent(tmp_path):
+    """Un .json écrit sous Windows (chemin avec « \\ ») est quand même vérifié ailleurs."""
+    main(["--methods", "random", "--envs", "CartPole-v1", "--seeds", "0", "--out", str(tmp_path)])
+    meta_file = tmp_path / "runs" / "random_CartPole-v1_dense_h16_s0.json"
+    meta = json.loads(meta_file.read_text(encoding="utf-8"))
+    assert "\\" not in meta["params_file"]
+    meta["params_file"] = meta["params_file"].replace("/", "\\")
+    meta_file.write_text(json.dumps(meta), encoding="utf-8")
+    assert verify_runs(tmp_path) == (1, [])

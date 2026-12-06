@@ -98,8 +98,10 @@ def run_one(spec: RunSpec, out_dir: str | Path) -> dict:
         "steps_used": int(result.steps_used),
         "wall_time_s": round(float(result.wall_time_s), 3),
         "n_params": int(result.params.size),
-        "params_file": str(params_file.relative_to(out)),
-        "curve_file": str(curve.relative_to(out)),
+        # chemins en « / » sur tous les systèmes : des résultats produits sous Windows
+        # se relisent ailleurs (et inversement)
+        "params_file": params_file.relative_to(out).as_posix(),
+        "curve_file": curve.relative_to(out).as_posix(),
     }
     # Le .json est écrit EN DERNIER : s'il existe, le run est complet.
     meta_file.write_text(json.dumps(meta, indent=2), encoding="utf-8")
@@ -147,7 +149,8 @@ def verify_runs(out_dir: str | Path) -> tuple[int, list[str]]:
     accepted, refused = 0, []
     for meta_file in sorted((out / "runs").glob("*.json")):
         meta = json.loads(meta_file.read_text(encoding="utf-8"))
-        result = TrainResult(params=np.load(out / meta["params_file"]),
+        params_file = meta["params_file"].replace("\\", "/")  # runs écrits avant la correction
+        result = TrainResult(params=np.load(out / params_file),
                              steps_used=meta["steps_used"], wall_time_s=meta["wall_time_s"])
         try:
             verified = verify(result, meta["env_id"], meta["hidden_size"], meta["budget_steps"])
