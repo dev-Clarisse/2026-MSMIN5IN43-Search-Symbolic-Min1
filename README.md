@@ -11,8 +11,8 @@ Le cours compte **8 séances** pour le groupe Min1, du **lundi 9 novembre 2026**
 | Étape | Date |
 |---|---|
 | Première séance | Lundi 9 novembre 2026 |
-| Dépôt de la Pull Request finale | **Date à fixer** *(emplacement réservé : JJ/MM/AAAA à HH:MM)* |
-| Soutenance et démonstration | **Date à fixer** *(emplacement réservé : lors de la dernière séance, 11 ou 12 janvier 2027 — salle et horaire à préciser)* |
+| Dépôt de la Pull Request finale | Lundi 7 décembre 2026 à 23:59 |
+| Soutenance et démonstration | Mardi 8 décembre 2026 matin (9 h – 12 h 15, salle B207 C) |
 
 ## Démarrage rapide
 
