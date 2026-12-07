@@ -8,7 +8,7 @@ Le nom est un clin d'œil à `torch.no_grad()` de PyTorch : on apprend les poids
 
 | Membre | Contribution principale |
 |---|---|
-| @ClaRave28 | Socle commun (réseau, environnements, fitness et budget de pas), algorithme génétique et ses expériences, règles communes (`CONVENTIONS.md`), coordination Git |
+| @dev-Clarisse | Socle commun (réseau, environnements, fitness et budget de pas), algorithme génétique et ses expériences, règles communes (`CONVENTIONS.md`), coordination Git |
 | @leticiagaspar | CMA-ES, vérificateur indépendant, étude de passage à l'échelle de CMA-ES |
 | @bbgeo1020 | Baseline PPO (même réseau, conversion des poids), baselines simples, grille d'expériences, courbes, notebook final, enregistrement GIF de la démo |
 
@@ -204,7 +204,7 @@ Avec γ = 1 et λ = 1, chaque action est créditée du score total de l'épisode
 
 \* Score du meilleur individu de la dernière génération, sur ses 5 épisodes d'entraînement.
 
-Pour comparaison, un réseau aléatoire obtient environ −500 sur LunarLander.
+Pour comparaison, un réseau aléatoire non entraîné obtient −328 sur LunarLander (grille principale, vérificateur).
 
 **Interprétation :**
 
@@ -314,6 +314,7 @@ Le temps par pas d'environnement ne dépend pratiquement pas de h (la simulation
 - **h = 32 et h = 128 sont équivalents** : l'écart (218 contre 216) est bien inférieur à la variance entre seeds.
 - **h = 512 est en retrait** (171, 59 % de réussite) : le grand réseau atteint 200 en entraînement plus tard, et ses performances se dégradent davantage en test. La tendance est nette, mais 5 seeds ne suffisent pas à la démontrer statistiquement (les scores par seed se recouvrent).
 - **h = 8 est aussi en retrait** (192, 64 %) : 8 neurones cachés limitent probablement ce que le réseau peut représenter, plutôt que l'optimisation.
+
 **Expérience complémentaire : adapter σ à la taille du réseau.** Avec σ = 0,1 fixe, une mutation déplace le réseau d'environ σ × √(nombre de poids) : environ 2 pour h = 32, mais 8 pour h = 512. Le recul à h = 512 vient-il de la dimension, ou de mutations trop fortes ? On relance h = 512 avec σ = 0,1 × √(420 / 6 660) ≈ 0,025, qui redonne la même amplitude de mutation qu'à h = 32.
 
 | h | σ | Amplitude d'une mutation | Score de test (moyenne ± écart-type entre seeds) | Épisodes réussis | Scores de test par seed |
@@ -418,7 +419,7 @@ Chaque membre est responsable d'un bloc ; toutes ont relu le code des autres et 
 
 | Membre | Code | Expériences et analyse |
 |---|---|---|
-| @ClaRave28 | `policy.py`, `envs.py` (modes de récompense), `evaluate.py` (fitness et budget), `training.py`, `ga.py`, `train.py`, `demo.py` et leurs tests | Réglage du GA (bruit de la fitness), GA en récompense éparse, GA et taille du réseau ; règles communes (`CONVENTIONS.md`), mise en place du dépôt, coordination Git |
+| @dev-Clarisse | `policy.py`, `envs.py` (modes de récompense), `evaluate.py` (fitness et budget), `training.py`, `ga.py`, `train.py`, `demo.py` et leurs tests | Réglage du GA (bruit de la fitness), GA en récompense éparse, GA et taille du réseau ; règles communes (`CONVENTIONS.md`), mise en place du dépôt, coordination Git |
 | @leticiagaspar | `cmaes.py`, `verifier.py`, `experiments/cmaes_scaling.py` et leurs tests | Passage à l'échelle de CMA-ES (complet vs diagonal, CartPole et LunarLander), contrôle de reproductibilité entre machines |
 | @bbgeo1020 | `ppo_baseline.py` (conversion des poids), `baselines.py`, `run_experiments.py`, `plots.py`, `record.py`, `experiments/ppo_delayed_credit.py` et leurs tests | Grille principale (3 méthodes × 2 environnements × 3 modes × 5 seeds), récompense éparse, attribution du crédit chez PPO, notebook final |
 
